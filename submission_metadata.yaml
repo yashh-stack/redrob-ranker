@@ -1,5 +1,5 @@
 team_name: "yash-sharma-redrob-ranker"
-github_repo: "https://github.com/Yashsh101/redrob-ranker"
+github_repo: "https://github.com/yashh-stack/redrob-ranker"
 reproduce_command: "python rank.py --candidates candidates.jsonl --out submission.csv"
 python_version: "3.11"
 uses_gpu_for_inference: false

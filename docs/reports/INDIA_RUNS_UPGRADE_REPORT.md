@@ -1,6 +1,6 @@
 # India Runs 2026 Ranker — Official Dataset Upgrade Report
 
-**Repository:** https://github.com/Yashsh101/redrob-ranker
+**Repository:** https://github.com/yashh-stack/redrob-ranker
 
 **Current implementation:** redesigned official-data ranker in `rank.py`
 

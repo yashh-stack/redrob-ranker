@@ -1,6 +1,6 @@
 # RedRob Ranker
 
-[![CI](https://github.com/Yashsh101/redrob-ranker/actions/workflows/ci.yml/badge.svg)](https://github.com/Yashsh101/redrob-ranker/actions/workflows/ci.yml)
+[![CI](https://github.com/yashh-stack/redrob-ranker/actions/workflows/ci.yml/badge.svg)](https://github.com/yashh-stack/redrob-ranker/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 Offline, deterministic candidate ranking for the **India Runs 2026 Track 1 AI Engineer challenge**. It reads candidate JSONL, combines BM25 relevance with structured signals and guardrails, and writes a reproducible ranked CSV.
@@ -41,7 +41,7 @@ See [`docs/architecture.md`](docs/architecture.md) and [`docs/reports/RANKING_ME
 ### 1. Clone
 
 ```bash
-git clone https://github.com/Yashsh101/redrob-ranker.git
+git clone https://github.com/yashh-stack/redrob-ranker.git
 cd redrob-ranker
 ```
 

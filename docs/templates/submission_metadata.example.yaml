@@ -9,7 +9,7 @@ team_members:
   - name: "Yash Sharma"
     email: "REPLACE_WITH_REGISTERED_EMAIL"
     role: "ML Engineer"
-github_repo: "https://github.com/Yashsh101/redrob-ranker"
+github_repo: "https://github.com/yashh-stack/redrob-ranker"
 sandbox_link: "REPLACE_WITH_WORKING_SANDBOX_OR_DEMO_URL"
 reproduce_command: "python rank.py --candidates ./candidates.jsonl --out ./submission.csv"
 compute:
