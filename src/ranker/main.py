@@ -24,21 +24,52 @@ from .engine import (
 
 PRE_FILTER_K = 10000
 
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_csv_cell(value: object) -> str:
+    text = str(value)
+    return f"'{text}" if text.startswith(_CSV_FORMULA_PREFIXES) else text
+
+
 def stream_jsonl(path):
+    skipped = 0
     with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                try: yield json.loads(line)
-                except json.JSONDecodeError: continue
+        for line_no, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as exc:
+                skipped += 1
+                print(f"[warn] skipping malformed JSON on line {line_no}: {exc}", file=sys.stderr)
+                continue
+            if not isinstance(record, dict):
+                skipped += 1
+                print(f"[warn] skipping non-object JSON on line {line_no}", file=sys.stderr)
+                continue
+            yield record
+    if skipped:
+        print(f"[warn] skipped {skipped} malformed record(s) from {path}", file=sys.stderr)
 
 def bm25_scores(candidates):
+    if not candidates:
+        return []
     from rank_bm25 import BM25Okapi
     corpus = [full_text(c).split() for c in candidates]
     query = list(dict.fromkeys(" ".join(AI_TERMS).split()))
     return BM25Okapi(corpus).get_scores(query).tolist()
 
 def rank_candidates(candidates, as_of, limit=None, prefilter_k=PRE_FILTER_K):
-    candidates = [c for c in candidates if candidate_id(c) and not is_disqualified(c)]
+    seen_ids: set[str] = set()
+    eligible = []
+    for c in candidates:
+        cid = candidate_id(c)
+        if not cid or cid in seen_ids or is_disqualified(c):
+            continue
+        seen_ids.add(cid)
+        eligible.append(c)
+    candidates = eligible
     if len(candidates) < 500:
         survivors = list(candidates)
     else:
@@ -49,6 +80,8 @@ def rank_candidates(candidates, as_of, limit=None, prefilter_k=PRE_FILTER_K):
             elif item[0] > heap[0][0]: heapq.heapreplace(heap, item)
         survivors = [x[2] for x in heap]
         print(f"[stage1] pre-filter done: {len(survivors)} survivors", file=sys.stderr)
+    if not survivors:
+        return []
     bm25 = bm25_scores(survivors); high = max(bm25) if bm25 else 0.0
     ranked = []
     for c, value in zip(survivors, bm25):
@@ -62,7 +95,8 @@ def write_output(entries, out):
     normalized = normalise_scores(entries); out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="") as h:
         writer = csv.writer(h, lineterminator="\n"); writer.writerow(["candidate_id", "rank", "score", "reasoning"])
-        for rank, (_, cid, cand, feat, norm) in enumerate(normalized, 1): writer.writerow([cid, rank, f"{norm:.6f}", build_reasoning(cand, feat, rank, norm)])
+        for rank, (_, cid, cand, feat, norm) in enumerate(normalized, 1):
+            writer.writerow([sanitize_csv_cell(cid), rank, f"{norm:.6f}", sanitize_csv_cell(build_reasoning(cand, feat, rank, norm))])
 
 def discover_as_of(candidates):
     dates = [parse_date(signals(c).get("last_active_date")) for c in candidates]

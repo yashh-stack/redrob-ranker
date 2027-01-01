@@ -29,8 +29,13 @@ def normalize_text(value: Any) -> str:
 def term_pattern(term: str) -> re.Pattern[str]: return re.compile(rf"(?<![a-z0-9]){re.escape(normalize_text(term))}(?![a-z0-9])")
 def has_term(text: str, term: str) -> bool: return bool(term_pattern(term).search(normalize_text(text)))
 def safe_float(value: Any, default: float = 0.0) -> float:
-    try: return float(value) if value not in (None, "", "null") else default
-    except (TypeError, ValueError): return default
+    if value in (None, "", "null"):
+        return default
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return default
+    return parsed if math.isfinite(parsed) else default
 def profile(c): return c.get("profile", {}) or {}
 def signals(c): return c.get("redrob_signals", {}) or {}
 def candidate_id(c): return str(c.get("candidate_id") or profile(c).get("candidate_id") or "")

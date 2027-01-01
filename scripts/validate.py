@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import itertools
+import math
 import re
 import sys
 from pathlib import Path
@@ -72,6 +73,9 @@ def validate_submission(
             score = float(row["score"])
         except ValueError:
             errors.append(f"row {index}: score must be numeric")
+            continue
+        if not math.isfinite(score):
+            errors.append(f"row {index}: score must be finite")
             continue
         if require_normalized and not 0.0 <= score <= 1.0:
             errors.append(f"row {index}: normalized score must be in 0.0..1.0")
