@@ -1,6 +1,6 @@
 # Final Expert Review & Rating Report
 
-**Repository:** `Yashsh101/redrob-ranker`  
+**Repository:** `yashh-stack/redrob-ranker`  
 **Audit scope:** challenge-relevant ranking quality, official output compliance, tests, determinism, performance evidence, code, documentation, and domain-gate regression behavior.
 
 ## Executive verdict
@@ -54,7 +54,6 @@ This project is **not standard-library-only**. Runtime dependencies are now decl
 
 - `rank_bm25`
 - `numpy`
-- `python-dateutil`
 
 Development dependencies are declared in `requirements-dev.txt` and include `pytest`. The ranking workflow is designed to run CPU-only and offline after dependencies are installed; no neural inference or network calls are required during ranking.
 

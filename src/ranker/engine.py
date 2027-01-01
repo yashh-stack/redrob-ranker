@@ -29,8 +29,13 @@ def normalize_text(value: Any) -> str:
 def term_pattern(term: str) -> re.Pattern[str]: return re.compile(rf"(?<![a-z0-9]){re.escape(normalize_text(term))}(?![a-z0-9])")
 def has_term(text: str, term: str) -> bool: return bool(term_pattern(term).search(normalize_text(text)))
 def safe_float(value: Any, default: float = 0.0) -> float:
-    try: return float(value) if value not in (None, "", "null") else default
-    except (TypeError, ValueError): return default
+    if value in (None, "", "null"):
+        return default
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return default
+    return parsed if math.isfinite(parsed) else default
 def profile(c): return c.get("profile", {}) or {}
 def signals(c): return c.get("redrob_signals", {}) or {}
 def candidate_id(c): return str(c.get("candidate_id") or profile(c).get("candidate_id") or "")
@@ -101,7 +106,7 @@ def weighted_skills(c):
     return min(total*2.4, 8.0), sorted(matched, key=lambda x: (-x["points"], x["name"]))
 
 def assessment_score(c):
-    vals = [safe_float(v) for k,v in signals(c).get("skill_assessment_scores", {}).items() if any(has_term(k,t) for t in AI_TERMS)]
+    vals = [safe_float(v) for k, v in (signals(c).get("skill_assessment_scores") or {}).items() if any(has_term(k, t) for t in AI_TERMS)]
     return min(sum(v/100*0.4 for v in vals), 3.0), (sum(vals)/len(vals) if vals else 0.0)
 
 def availability_score(c):
