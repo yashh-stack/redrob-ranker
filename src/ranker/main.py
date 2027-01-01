@@ -57,6 +57,8 @@ def bm25_scores(candidates):
         return []
     from rank_bm25 import BM25Okapi
     corpus = [full_text(c).split() for c in candidates]
+    if not any(corpus):
+        return [0.0] * len(candidates)
     query = list(dict.fromkeys(" ".join(AI_TERMS).split()))
     return BM25Okapi(corpus).get_scores(query).tolist()
 

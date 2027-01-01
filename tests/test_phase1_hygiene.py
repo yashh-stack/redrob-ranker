@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import datetime as dt
+import json
 import math
 import sys
 from pathlib import Path
@@ -16,8 +18,8 @@ if SRC_PATH not in sys.path:
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app import RankRequest
-from ranker.engine import safe_float
+from app import RankRequest, RedrobSignals, app
+from ranker.engine import assessment_score, safe_float
 from ranker.main import (
     bm25_scores,
     rank_candidates,
@@ -171,3 +173,79 @@ def test_rank_request_schema_validates_nested_types_and_allows_extras():
 
     with pytest.raises(ValidationError):
         RankRequest(candidates=[{"candidate_id": "CAND_1", "redrob_signals": {"open_to_work_flag": "not-bool"}}])
+
+
+def _asgi_post_json(path: str, payload: dict) -> tuple[int, dict]:
+    body = json.dumps(payload).encode("utf-8")
+    sent = False
+    status_code = 0
+    response_chunks: list[bytes] = []
+
+    async def receive() -> dict:
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict) -> None:
+        nonlocal status_code
+        if message["type"] == "http.response.start":
+            status_code = message["status"]
+        elif message["type"] == "http.response.body":
+            response_chunks.append(message.get("body", b""))
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode("ascii"),
+        "query_string": b"",
+        "headers": [(b"content-type", b"application/json")],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+
+    asyncio.run(app(scope, receive, send))
+    return status_code, json.loads(b"".join(response_chunks).decode("utf-8"))
+
+
+def test_bm25_scores_and_rank_candidates_handle_empty_text_corpus():
+    blank = [{"candidate_id": "CAND_1"}]
+    assert bm25_scores(blank) == [0.0]
+
+    ranked = rank_candidates(blank, dt.date(2026, 5, 27))
+    assert len(ranked) == 1
+    assert ranked[0][1] == "CAND_1"
+    assert math.isfinite(ranked[0][0])
+
+
+def test_post_rank_handles_candidate_with_no_text_fields():
+    status, data = _asgi_post_json("/rank", {"candidates": [{"candidate_id": "CAND_1"}]})
+    assert status == 200
+    assert data["count"] == 1
+    assert data["results"][0]["candidate_id"] == "CAND_1"
+    assert math.isfinite(data["results"][0]["score"])
+
+
+def test_skill_assessment_scores_none_handled_gracefully():
+    sig = RedrobSignals(skill_assessment_scores=None)
+    assert sig.skill_assessment_scores is None
+
+    cand = {
+        "candidate_id": "CAND_1",
+        "redrob_signals": {"skill_assessment_scores": None},
+    }
+    assert assessment_score(cand) == (0.0, 0.0)
+
+    req = RankRequest(candidates=[cand])
+    assert len(req.candidates) == 1
+
+    status, data = _asgi_post_json("/rank", {"candidates": [cand]})
+    assert status == 200
+    assert data["count"] == 1
+    assert data["results"][0]["candidate_id"] == "CAND_1"
+

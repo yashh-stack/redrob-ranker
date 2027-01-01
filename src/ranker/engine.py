@@ -106,7 +106,7 @@ def weighted_skills(c):
     return min(total*2.4, 8.0), sorted(matched, key=lambda x: (-x["points"], x["name"]))
 
 def assessment_score(c):
-    vals = [safe_float(v) for k,v in signals(c).get("skill_assessment_scores", {}).items() if any(has_term(k,t) for t in AI_TERMS)]
+    vals = [safe_float(v) for k, v in (signals(c).get("skill_assessment_scores") or {}).items() if any(has_term(k, t) for t in AI_TERMS)]
     return min(sum(v/100*0.4 for v in vals), 3.0), (sum(vals)/len(vals) if vals else 0.0)
 
 def availability_score(c):

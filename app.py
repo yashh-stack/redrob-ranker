@@ -85,7 +85,7 @@ class RedrobSignals(BaseModel):
     github_activity_score: float | int | str | None = None
     saved_by_recruiters_30d: float | int | str | None = None
     profile_completeness_score: float | int | str | None = None
-    skill_assessment_scores: dict[str, float | int | str] = Field(default_factory=dict)
+    skill_assessment_scores: dict[str, float | int | str] | None = None
 
 
 class CandidateInput(BaseModel):
